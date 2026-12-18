@@ -1,0 +1,110 @@
+.genomics .engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+  color: var(--muted);
+  margin: 18px 0;
+  font-size: 13px;
+}
+.genomics .projectSelect {
+  width: min(100%, 310px);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sequence {
+  border: 1px solid var(--line);
+  background: #f6faf9;
+  border-radius: 12px;
+  padding: 16px;
+}
+.sequence h3 {
+  margin: 0 0 10px;
+  color: var(--accent);
+}
+.sequence textarea {
+  font-family: monospace;
+}
+.sequence select,
+.sequence textarea {
+  margin-top: 10px;
+}
+.sequence label {
+  min-width: 0;
+  flex: 1;
+  margin-top: 0;
+}
+.genomics .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: auto;
+  margin: 0;
+}
+.genomics summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin: 10px 0;
+}
+.metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 20px 0;
+}
+.metrics div {
+  padding: 14px;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+.alignment {
+  background: #f2f8f6;
+  color: #154f45;
+  padding: 15px;
+  margin: 16px 0;
+  overflow: auto;
+  max-height: 300px;
+  border-radius: 8px;
+}
+.genomics table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  min-width: 650px;
+  margin: 16px 0;
+}
+.genomics td,
+.genomics th {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line);
+  max-width: 220px;
+}
+.genomics th {
+  background: #f3f8f7;
+}
+@media (max-width: 1150px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 750px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .genomics .panel {
+    padding: 14px;
+  }
+  .sequence {
+    min-width: 0;
+  }
+}

@@ -1,0 +1,54 @@
+.portfolio select {
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 8px;
+  max-width: 100%;
+  background: white;
+}
+.portfolio .intake {
+  margin: 18px 0;
+}
+.portfolio .entry {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.portfolio h3 {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.portfolio .intake a:not(.primary) {
+  color: var(--accent);
+  text-decoration: underline;
+  margin-right: 16px;
+}
+.portfolio .stages,
+.portfolio .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin: 14px 0 22px;
+}
+.portfolio .stages a {
+  padding: 17px;
+  font-size: 14px;
+}
+.portfolio .stages a:hover {
+  border-color: var(--accent);
+}
+.portfolio .facts {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+}
+.portfolio .facts div {
+  background: #edf6f2;
+  padding: 10px;
+  border-radius: 9px;
+}
+.portfolio .facts b {
+  display: block;
+}
+.portfolio p {
+  font-size: 14px;
+  line-height: 1.6;
+}

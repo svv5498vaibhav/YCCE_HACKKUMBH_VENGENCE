@@ -535,3 +535,4 @@ input::file-selector-button {
     display: none;
   }
 }
+.demoFlag{background:#fff2ce;color:#764414;border-left:4px solid #d28c28;border-radius:6px;padding:10px 14px;margin:12px 0;font-size:14px;font-weight:650}

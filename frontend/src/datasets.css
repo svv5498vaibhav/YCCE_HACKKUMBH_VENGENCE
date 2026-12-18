@@ -1,0 +1,154 @@
+.intake {
+  padding: 24px;
+  margin-bottom: 22px;
+}
+.intake select {
+  border: 1px solid var(--line);
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  border-radius: 9px;
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: white;
+}
+.intake fieldset {
+  min-width: 0;
+}
+.intake p,
+.fileRow p,
+.quality p {
+  font-size: 13px;
+}
+.intake details {
+  margin: 10px 0;
+}
+.intake summary {
+  color: var(--accent);
+  font-weight: 550;
+  font-size: 13px;
+  cursor: pointer;
+}
+.intake pre {
+  background: #f3f7f7;
+  white-space: pre-wrap;
+  font-size: 12px;
+  overflow: auto;
+  max-height: 240px;
+  padding: 12px;
+}
+.intake progress {
+  accent-color: var(--accent);
+}
+.fields,
+.quality {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  align-items: start;
+}
+.fields {
+  margin: 12px 0 20px;
+}
+.fields label {
+  margin: 6px 0;
+}
+.tabs button {
+  gap: 6px;
+  padding: 6px 12px;
+}
+.badge {
+  font-size: 12px;
+  border-radius: 20px;
+  padding: 4px 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: #ecf1f4;
+  color: #344f58;
+}
+.valid {
+  color: #116b57;
+  background: #e1f6eb;
+}
+.warning {
+  color: #885408;
+  background: #fff2d7;
+}
+.invalid {
+  color: #993934;
+  background: #fce9e7;
+}
+.sourceRow,
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 21px;
+  margin-bottom: 10px;
+  color: inherit;
+}
+.sourceRow {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.sourceRow button,
+.fileRow svg {
+  flex-shrink: 0;
+}
+.fileRow svg {
+  color: var(--accent);
+}
+.fileRow:hover {
+  border-color: #76bfae;
+}
+.quality dt {
+  color: var(--muted);
+  text-transform: capitalize;
+  font-size: 13px;
+}
+.quality dl {
+  margin: 15px 0;
+}
+.quality dl > div {
+  display: grid;
+  grid-template-columns: minmax(88px, 32%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.quality dd {
+  font-weight: 500;
+  font-size: 13px;
+}
+.readiness {
+  border-radius: 10px;
+  padding: 15px;
+}
+@media (max-width: 800px) {
+  .fields,
+  .quality {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quality {
+    gap: 16px;
+  }
+  .intake {
+    padding: 15px;
+  }
+  .fileRow {
+    gap: 10px;
+    padding: 14px;
+  }
+  .sourceRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fileRow svg:last-child {
+    display: none;
+  }
+  .tabs button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}

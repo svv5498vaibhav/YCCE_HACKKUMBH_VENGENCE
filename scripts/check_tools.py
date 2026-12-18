@@ -22,6 +22,14 @@ def report(label, version, url):
 
 def executable(name, flag):
     binary = shutil.which(name)
+    if name == "plink2":
+        local = ROOT / (os.getenv("PLINK2_BIN") or "tools/plink2/plink2.exe")
+        if local.is_file():
+            binary = str(local)
+    if name == "mafft":
+        local = ROOT / (os.getenv("MAFFT_BIN") or "tools/mafft-win/mafft.bat")
+        if local.is_file():
+            binary = str(local)
     if not binary:
         return None
     try:

@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type FormEvent,
-} from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -37,16 +31,22 @@ import {
   Scissors,
   Search,
   Sprout,
-  Upload,
-  X,
   HardDrive,
   Leaf,
 } from "lucide-react";
-import { api, type Dataset, type Project } from "./api";
+import { api, request, type Dataset, type Project } from "./api";
+import Modal from "./Modal";
+import { Datasets, DatasetPage } from "./Datasets";
+import { Genomics } from "./Genomics";
+import { Evidence } from "./Evidence";
+import { Population } from "./Population";
+import { lazy, Suspense } from "react";
 import Landscape from "./Landscape";
 import "@fontsource-variable/inter";
 import "./style.css";
 
+const Ecology = lazy(() => import("./Ecology"));
+const Reports = lazy(() => import("./Reports"));
 const pages = [
   ["projects", "Projects", FolderOpen],
   ["datasets", "Datasets & QC", Database],
@@ -65,7 +65,11 @@ const date = (v: string) =>
   });
 
 function Workspace() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const project =
+    pathname.match(/^\/projects\/([\w-]+)$/)?.[1] ||
+    new URLSearchParams(search).get("project");
+  const suffix = project ? "?project=" + encodeURIComponent(project) : "";
   const current = pages.find(([slug]) => pathname.split("/")[1] === slug);
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
@@ -106,7 +110,10 @@ function Workspace() {
               {i === 0 && <h3>Workspace</h3>}
               {i === 2 && <h3>Analysis</h3>}
               {i === 7 && <h3>Outputs</h3>}
-              <NavLink to={"/" + slug} onClick={() => setMenu(false)}>
+              <NavLink
+                to={"/" + slug + (slug === "projects" ? "" : suffix)}
+                onClick={() => setMenu(false)}
+              >
                 <Icon />
                 {label}
               </NavLink>
@@ -154,7 +161,16 @@ function Workspace() {
             Quick guide
           </button>
         </header>
-        <main key={pathname}>
+        <main key={pathname + suffix}>
+          {project &&
+            current &&
+            current[0] !== "projects" &&
+            current[0] !== "reports" && (
+              <div className="mb-4 flex gap-5">
+                <Link to={"/reports" + suffix}>← Project dashboard</Link>
+                <Link to={"/projects"}>All projects</Link>
+              </div>
+            )}
           <Routes>
             <Route path="/" element={<Navigate to="/projects" replace />} />
             <Route
@@ -170,27 +186,77 @@ function Workspace() {
               path="/datasets"
               element={
                 <Load get={overview}>
-                  {([p, d]) => <Datasets projects={p} datasets={d} />}
+                  {([p, d]) => (
+                    <Datasets
+                      projects={p}
+                      datasets={d}
+                      id={project || undefined}
+                    />
+                  )}
                 </Load>
               }
             />
-            {pages.slice(2).map(([slug, title, Icon]) => (
+            <Route path="/datasets/:id" element={<DatasetPage />} />
+            <Route
+              path="/genomics/:runId?"
+              element={
+                <Load get={overview}>
+                  {([projects, datasets]) => (
+                    <Genomics projects={projects} datasets={datasets} />
+                  )}
+                </Load>
+              }
+            />
+            <Route
+              path="/crispr"
+              element={
+                <Load get={overview}>
+                  {([projects, datasets]) => (
+                    <Evidence projects={projects} datasets={datasets} />
+                  )}
+                </Load>
+              }
+            />
+            {["population", "breeding"].map((slug) => (
               <Route
                 key={slug}
                 path={"/" + slug}
                 element={
-                  <section className="empty panel">
-                    <Icon />
-                    <h2>{title}</h2>
-                    <p>
-                      This module is planned. No analysis or report generation
-                      is available yet.
-                    </p>
-                    <Link to="/projects">Back to projects</Link>
-                  </section>
+                  <Load get={overview}>
+                    {([projects, datasets]) => (
+                      <Population
+                        key={slug}
+                        projects={projects}
+                        datasets={datasets}
+                        breeding={slug === "breeding"}
+                      />
+                    )}
+                  </Load>
                 }
               />
             ))}
+            <Route
+              path="/ecology"
+              element={
+                <Suspense fallback={<p>Loading ecology workspace…</p>}>
+                  <Load get={overview}>
+                    {([projects, datasets]) => (
+                      <Ecology projects={projects} datasets={datasets} />
+                    )}
+                  </Load>
+                </Suspense>
+              }
+            />
+            <Route
+              path="/reports"
+              element={
+                <Suspense fallback={<p>Loading reports…</p>}>
+                  <Load get={api.projects}>
+                    {(p) => <Reports projects={p} />}
+                  </Load>
+                </Suspense>
+              }
+            />
             <Route
               path="*"
               element={
@@ -217,8 +283,8 @@ function Workspace() {
             </li>
           </ol>
           <p className="mt-5">
-            Files are stored on the server disk. QC, scientific analyses and
-            reports are planned.
+            Open a dataset to review its quality checks, provenance and
+            readiness. Archive keeps the original available for restoration.
           </p>
         </Modal>
       )}
@@ -226,7 +292,17 @@ function Workspace() {
   );
 }
 
-const overview = () => Promise.all([api.projects(), api.datasets()]);
+async function overview(): Promise<[Project[], Dataset[]]> {
+  const id = new URLSearchParams(location.search).get("project");
+  if (!id || location.pathname === "/projects")
+    return Promise.all([api.projects(), api.datasets()]);
+  return [
+    [await api.project(id)],
+    await request<Dataset[]>(
+      "/api/datasets?project_id=" + encodeURIComponent(id),
+    ),
+  ];
+}
 function Load<T>({
   get,
   children,
@@ -385,72 +461,25 @@ function Dashboard({
   );
 }
 
-function Modal({
-  title,
-  close,
-  children,
-  busy = false,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-  busy?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => (busy ? e.preventDefault() : close())}
-    >
-      <div className="flex justify-between mb-5">
-        <h2>{title}</h2>
-        <button aria-label="Close" disabled={busy} onClick={close}>
-          <X />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-
-function Editor({
-  close,
-  id,
-  onUpload,
-}: {
-  close: () => void;
-  id?: string;
-  onUpload?: (d: Dataset) => void;
-}) {
+function Editor({ close }: { close: () => void }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const title = id ? "Add dataset" : "New project";
+  const title = "New project";
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
     try {
-      if (id && onUpload) {
-        onUpload(await api.upload(id, form));
-        close();
-      } else {
-        const name = String(form.get("name")).trim();
-        if (!name) throw Error("Enter a project name.");
-        const p = await api.create({
-          name,
-          species: String(form.get("species")),
-          description: String(form.get("description")),
-        });
-        navigate("/projects/" + p.id);
-      }
+      const name = String(form.get("name")).trim();
+      if (!name) throw Error("Enter a project name.");
+      const p = await api.create({
+        name,
+        species: String(form.get("species")),
+        description: String(form.get("description")),
+      });
+      navigate("/projects/" + p.id);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -459,54 +488,30 @@ function Editor({
   return (
     <Modal close={close} title={title} busy={busy}>
       <form onSubmit={submit}>
-        {id ? (
-          <>
-            <label>
-              File
-              <input required name="file" type="file" />
-            </label>
-            <label>
-              Source
-              <input
-                required
-                name="source"
-                placeholder="Accession, URL or origin"
-                maxLength={500}
-              />
-            </label>
-          </>
-        ) : (
-          <>
-            <label>
-              Project name
-              <input
-                name="name"
-                required
-                maxLength={120}
-                placeholder="e.g. Alpine ibex recovery"
-              />
-            </label>
-            <label>
-              Species (optional)
-              <input
-                name="species"
-                maxLength={150}
-                placeholder="e.g. Capra ibex"
-              />
-            </label>
-            <label>
-              Description (optional)
-              <textarea name="description" rows={4} maxLength={2000} />
-            </label>
-          </>
-        )}
+        <label>
+          Project name
+          <input
+            name="name"
+            required
+            maxLength={120}
+            placeholder="e.g. Alpine ibex recovery"
+          />
+        </label>
+        <label>
+          Species (optional)
+          <input name="species" maxLength={150} placeholder="e.g. Capra ibex" />
+        </label>
+        <label>
+          Description (optional)
+          <textarea name="description" rows={4} maxLength={2000} />
+        </label>
         {error && <p role="alert">{error}</p>}
         <div className="flex justify-end gap-5 mt-6">
           <button type="button" disabled={busy} onClick={close}>
             Cancel
           </button>
           <button className="primary" disabled={busy}>
-            {busy ? "Saving…" : id ? title : "Create project"}
+            {busy ? "Saving…" : "Create project"}
           </button>
         </div>
       </form>
@@ -530,6 +535,12 @@ function Detail() {
               <h1>{project.name}</h1>
               <em>{project.species}</em>
               <p className="mt-4 whitespace-pre-wrap">{project.description}</p>
+              <Link
+                className="primary inline-block mt-4"
+                to={"/reports?project=" + project.id}
+              >
+                Project dashboard & reports →
+              </Link>
             </section>
             <Datasets
               projects={[project]}
@@ -543,69 +554,45 @@ function Detail() {
   );
 }
 
-function Datasets({
-  projects,
-  datasets,
-  id,
-}: {
-  projects: Project[];
-  datasets: Dataset[];
-  id?: string;
-}) {
-  const [add, setAdd] = useState(false);
-  const [files, setFiles] = useState(datasets);
+const checkSession = () => request<{ locked: boolean }>("/session");
+function Unlock() {
+  const [error, fail] = useState("");
   return (
-    <>
-      <div className="toolbar">
-        <h2 className="mr-auto">{id ? "Datasets" : "Datasets & QC"}</h2>
-        {id && (
-          <button className="primary" onClick={() => setAdd(true)}>
-            <Upload />
-            Add dataset
-          </button>
-        )}
-      </div>
-      {!id && (
-        <p className="mb-4">
-          Add files from a project. Checksums verify file identity. Scientific
-          QC is pending.
-        </p>
-      )}
-      {files.length === 0 ? (
-        <div className="empty panel">
-          <Database />
-          <h2>No datasets yet</h2>
-          {!id && <Link to="/projects">View projects</Link>}
-        </div>
-      ) : (
-        files.map((d) => (
-          <article key={d.id} className="panel p-5 mb-3">
-            <Link to={"/projects/" + d.project_id}>
-              {projects.find((p) => p.id === d.project_id)?.name}
-            </Link>
-            <h2>{d.filename}</h2>
-            <p>
-              {d.size_bytes.toLocaleString()} bytes · {date(d.created_at)} ·
-              Source — {d.source}
-            </p>
-            <small>
-              SHA-256 <code>{d.sha256}</code>
-            </small>
-          </article>
-        ))
-      )}
-      {add && (
-        <Editor
-          id={id}
-          close={() => setAdd(false)}
-          onUpload={(d) => setFiles([d, ...files])}
-        />
-      )}
-    </>
+    <main>
+      <form
+        className="panel p-7"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await request("/session", {
+              method: "POST",
+              headers: {
+                "X-Workspace-Key": String(
+                  new FormData(e.currentTarget).get("key"),
+                ),
+              },
+            });
+            location.reload();
+          } catch (ex) {
+            fail(String(ex));
+          }
+        }}
+      >
+        <h1>Unlock GeneArk</h1>
+        <label>
+          Workspace key
+          <input type="password" name="key" required />
+        </label>
+        <button className="primary">Unlock</button>
+        <p role="alert">{error}</p>
+      </form>
+    </main>
   );
 }
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <Workspace />
+    <Load get={checkSession}>
+      {(s) => (s.locked ? <Unlock /> : <Workspace />)}
+    </Load>
   </BrowserRouter>,
 );
