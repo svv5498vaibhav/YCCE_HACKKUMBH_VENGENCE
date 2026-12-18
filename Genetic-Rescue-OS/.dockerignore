@@ -1,0 +1,14 @@
+.git
+.venv
+.local
+.pytest_cache
+data
+storage
+web
+docs
+progress
+fixtures
+tests
+**/__pycache__/
+**/*.pyc
+**/.env*

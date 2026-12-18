@@ -1,0 +1,22 @@
+# API and database
+fastapi==0.168.3
+pydantic==2.14.4
+pydantic-settings==2.16.4
+uvicorn==0.58.0
+pymongo==4.20.3
+python-multipart==0.0.36
+
+# Scientific, geospatial and reporting libraries
+biopython==1.89
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+geopandas==1.2.1
+rasterio==1.5.2
+shapely==2.2.0
+reportlab==4.5.1
+Markdown==3.11.4
+
+# Test runner and Starlette TestClient
+pytest==9.2.0
+httpx2==2.18.1

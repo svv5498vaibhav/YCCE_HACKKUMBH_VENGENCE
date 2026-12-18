@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: white;
+  --color-foreground: #122c4a;
+  --color-primary: #00756f;
+  --color-primary-foreground: white;
+  --color-muted: #e7f6f3;
+  --color-muted-foreground: #51667c;
+  --color-border: #dce5eb;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; font-family: "Segoe UI", system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid #07998e; outline-offset: 3px; }
+  button, summary, select { touch-action: manipulation; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .mobile-action {
+    @apply max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:border-t max-sm:bg-white max-sm:px-5 max-sm:py-3 max-sm:z-20;
+    padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  }
+  .mobile-action > button, .mobile-action > a { @apply min-h-11 max-sm:w-full; }
+}

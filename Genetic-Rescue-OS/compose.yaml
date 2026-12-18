@@ -1,0 +1,45 @@
+name: genetic-rescue-os
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok || quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  api:
+    <<: &backend
+      build:
+        context: .
+        dockerfile: api/Dockerfile
+      env_file: .env
+      environment:
+        MONGODB_URI: mongodb://mongo:27017
+        DATA_DIR: /app/data
+        STORAGE_DIR: /app/storage
+        MAFFT_BIN: mafft
+      volumes:
+        - ./data:/app/data:ro
+        - ./storage:/app/storage
+      depends_on:
+        mongo:
+          condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+  worker:
+    <<: *backend
+    command: ["python", "-m", "worker"]
+  web:
+    build: ./web
+    environment:
+      BACKEND_URL: http://api:8000
+      VITE_API_BASE_URL: /api
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  mongo_data:
