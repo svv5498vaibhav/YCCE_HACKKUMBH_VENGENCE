@@ -408,6 +408,14 @@ def spatial(path, fmt, summary, warnings):
     return "Spatial review" if info["crs"] else "Georeferencing required"
 
 
+def stored_qc(attributes):
+    """Read optional QC metadata without modifying legacy dataset records."""
+    report = (attributes or {}).get("qc")
+    report = report if isinstance(report, dict) else {}
+    summary = report.get("summary")
+    return {**report, "summary": summary if isinstance(summary, dict) else {}}
+
+
 def validate(path, fmt, molecule="auto"):
     summary, warnings, errors = {}, [], []
     readiness = "Blocked"

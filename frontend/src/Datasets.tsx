@@ -22,6 +22,7 @@ import {
   type SearchSpec,
 } from "./api";
 import Modal from "./Modal";
+import { readQC } from "./qc";
 import "./datasets.css";
 
 const date = (value: string) => new Date(value).toLocaleString();
@@ -33,7 +34,7 @@ const size = (n: number) =>
       : (n / 1048576).toFixed(2) + " MB";
 
 function Badge({ file }: { file: Dataset }) {
-  const status = file.attributes.qc?.status || "unchecked";
+  const status = readQC(file.attributes?.qc).status || "unchecked";
   return <span className={"badge " + status}>{status}</span>;
 }
 
@@ -598,7 +599,7 @@ export function DatasetPage() {
     }
   }
   const a = file?.attributes,
-    report = a?.qc;
+    report = readQC(a?.qc);
   return (
     <>
       <Link className="inline-flex gap-2 items-center mb-5" to="/datasets">
@@ -666,15 +667,14 @@ export function DatasetPage() {
           <div className="quality">
             <section className="panel p-6">
               <h2>Quality report</h2>
-              {!report ? (
-                <p>Run validation to check this file.</p>
-              ) : (
+              {report.message && <p role="status">{report.message}</p>}
+              {(report.hasEvidence || report.readiness || report.checked_at) && (
                 <>
-                  <p className="mb-4">Checked {date(report.checked_at)}</p>
-                  <div className={"readiness " + report.status}>
+                  {report.checked_at && <p className="mb-4">Checked {date(report.checked_at)}</p>}
+                  {(report.readiness || a.archived_at) && <div className={"readiness " + report.status}>
                     <b>Downstream use</b>
                     <div>{a.archived_at ? "Archived" : report.readiness}</div>
-                  </div>
+                  </div>}
                   {report.errors.map((m, i) => (
                     <p className="mt-3" role="alert" key={i}>
                       {m}

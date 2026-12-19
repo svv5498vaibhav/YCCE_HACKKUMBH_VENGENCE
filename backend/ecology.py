@@ -81,7 +81,7 @@ def ecology_router(session, storage):
                 or row.project_id != project_id
                 or row.format != fmt
                 or row.attributes.get("archived_at")
-                or row.attributes.get("qc", {}).get("status")
+                or qc.stored_qc(row.attributes).get("status")
                 not in ("valid", "warning")
             ):
                 raise HTTPException(

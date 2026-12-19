@@ -19,15 +19,7 @@ export interface Dataset {
     origin?: "observed" | "synthetic" | "unverified";
     label?: string;
     archived_at?: string;
-    qc?: {
-      status: string;
-      checked_at: string;
-      readiness: string;
-      summary: Record<string, string | number>;
-      warnings: string[];
-      errors: string[];
-      job_id: string;
-    };
+    qc?: unknown;
     species?: string;
     assembly?: string;
     licence?: string;

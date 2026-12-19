@@ -19,6 +19,7 @@ from . import inheritance as model
 from .datasets import timestamp
 from .models import AnalysisRun, Dataset, Job, Project, Result, Status
 from .sequence_tools import digest
+from .qc import stored_qc
 from .storage import DiskStorage
 
 TASKS = ("plink_qc", "offspring", "rescue")
@@ -41,7 +42,7 @@ def population_router(session, storage: DiskStorage):
         row = db.get(Dataset, dataset_id)
         if not row or row.attributes.get("archived_at"):
             raise HTTPException(404, "Active genotype dataset not found.")
-        qc = row.attributes.get("qc", {})
+        qc = stored_qc(row.attributes)
         if (
             row.format not in gt.FORMATS
             or qc.get("status") not in {"valid", "warning"}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { readQC } from "./qc";
 import { Link } from "react-router-dom";
 import {
   MapContainer,
@@ -345,7 +346,7 @@ function Workspace({
   const [layers, select] = useState<Record<string, string>>({});
   const url = path + project.id + "/runs";
   const rasters = datasets.filter(
-    (d) => d.format === "geotiff" && d.attributes.qc?.status !== "invalid",
+    (d) => d.format === "geotiff" && readQC(d.attributes?.qc).status !== "invalid",
   );
   const choices = rasters.map((d) => (
     <option key={d.id} value={d.id}>
@@ -513,8 +514,9 @@ function Workspace({
                 wait("Uploading " + p + "%"),
               );
               add(d);
-              if (d.attributes.qc?.status === "invalid")
-                throw Error(d.attributes.qc.errors.join(" "));
+              const qc = readQC(d.attributes?.qc);
+              if (qc.status === "invalid")
+                throw Error(qc.errors.join(" ") || "Raster validation failed.");
               el.reset();
             });
           }}

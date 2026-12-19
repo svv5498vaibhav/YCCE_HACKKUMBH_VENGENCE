@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { readQC } from "./qc";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -110,11 +111,13 @@ export function Genomics({
   }, [project, runId]);
   if (runId) return <Results id={runId} />;
   const files = datasets.filter(
-    (d) =>
-      d.project_id === project &&
+    (d) => {
+      const qc = readQC(d.attributes?.qc);
+      return d.project_id === project &&
       d.format === "fasta" &&
-      d.attributes.qc?.summary.records === 1 &&
-      ["valid", "warning"].includes(d.attributes.qc.status),
+      qc.summary.records === 1 && typeof qc.summary.molecule === "string" &&
+      ["valid", "warning"].includes(qc.status ?? "");
+    },
   );
   async function launch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -286,8 +289,8 @@ function Sequence({
 }) {
   const [id, select] = useState(files[index]?.id || "");
   const d = files.find((f) => f.id === id);
-  const summary = d?.attributes.qc?.summary;
-  const length = Number(summary?.total_length || 0);
+  const { summary } = readQC(d?.attributes?.qc);
+  const length = typeof summary.total_length === "number" ? summary.total_length : undefined;
   return (
     <section className="sequence">
       <h3>{label}</h3>
@@ -310,7 +313,7 @@ function Sequence({
             <div className="demoFlag">DEMO / SYNTHETIC DATA</div>
           )}
           <p className="my-4">
-            {summary?.molecule} · {length.toLocaleString()} residues ·{" "}
+            {summary.molecule} · {length === undefined ? "Length unavailable" : length.toLocaleString() + " residues"} ·{" "}
             <Link to={"/datasets/" + id}>Inspect QC</Link>
           </p>
           <div className="flex gap-3">
@@ -329,7 +332,7 @@ function Sequence({
               End
               <input
                 type="number"
-                defaultValue={length > 10000 ? "" : length}
+                defaultValue={length === undefined || length > 10000 ? "" : length}
                 name={label + "end"}
                 min={1}
                 max={length}

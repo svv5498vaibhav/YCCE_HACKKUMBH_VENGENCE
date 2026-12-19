@@ -102,16 +102,16 @@ def test_input_validation(tmp_path):
     ]:
         altered = row.copy()
         altered[col] = bad
-        path.write_text(raw.replace(lines[idx], "\t".join(altered)))
+        path.write_text(raw.replace(lines[idx], "\t".join(altered)), encoding="utf-8")
         with pytest.raises(ValueError):
             gt.parse(path)
-    path.write_text(raw + lines[idx] + "\n")
+    path.write_text(raw + lines[idx] + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate"):
         gt.parse(path)
-    path.write_text(raw.replace("DEMO02", "DEMO01"))
+    path.write_text(raw.replace("DEMO02", "DEMO01"), encoding="utf-8")
     with pytest.raises(ValueError, match="unique"):
         gt.parse(path)
-    path.write_text(raw)
+    path.write_text(raw, encoding="utf-8")
     with pytest.raises(ValueError, match="assembly"):
         gt.parse(path, "OTHER")
 

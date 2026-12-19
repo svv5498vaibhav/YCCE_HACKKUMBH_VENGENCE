@@ -1,43 +1,45 @@
-import { useState, useEffect } from "react";
+import { Component, useState, useEffect, type ReactNode } from "react";
 import { Download, FileCheck2, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { request, base, type Dataset, type Project } from "./api";
 
-interface Report {
-  label?: string;
-  generated_at: string;
-  scope: string;
-  dataset: Pick<
-    Dataset,
-    "id" | "filename" | "sha256" | "source" | "created_at" | "size_bytes"
-  > & {
-    integrity: "verified" | "mismatch" | "unavailable";
-    species: string | null;
-    assembly: string | null;
-    accession: string | null;
-    licence: string | null;
-    doi: string | null;
-    retrieved_at: string | null;
+import { isObject, readQC, text } from "./qc";
+
+function readReport(value: unknown, id: string) {
+  if (value == null) return null;
+  if (!isObject(value) || !isObject(value.dataset) || value.dataset.id !== id)
+    throw Error("The API returned an invalid dataset report.");
+  const d = value.dataset;
+  function rows<K extends string>(items: unknown, keys: K[]): Record<K, string>[] {
+    if (items == null) return [];
+    if (!Array.isArray(items) || !items.every(item =>
+      isObject(item) && keys.every(key => typeof item[key] === "string")))
+      throw Error("The API returned invalid provenance entries.");
+    return items;
+  }
+  return {
+    dataset: {
+      integrity: text(d.integrity), species: text(d.species), assembly: text(d.assembly),
+      source: text(d.source), accession: text(d.accession), doi: text(d.doi),
+      licence: text(d.licence), sha256: text(d.sha256),
+    },
+    label: text(value.label), scope: text(value.scope), generated_at: text(value.generated_at),
+    qc: readQC(value.qc),
+    comparisons: rows(value.comparisons, ["id", "tool", "version", "created_at"]),
+    evidence: rows(value.evidence, ["label", "status", "reason"]),
   };
-  qc: {
-    status: string;
-    summary: {
-      records: number | null;
-      molecule: string | null;
-      total_length: number | null;
-      ambiguous: number | null;
-      duplicates: number | null;
-    };
-    checked_at: string | null;
-    reference_completeness: string;
-  };
-  comparisons: {
-    id: string;
-    tool: string;
-    version: string;
-    created_at: string;
-  }[];
-  evidence: { label: string; status: string; reason: string }[];
+}
+
+class ReviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return <div role="alert">
+      Unable to display this dataset report.{" "}
+      <button onClick={() => this.setState({ failed: false })}>Retry</button>
+    </div>;
+    return this.props.children;
+  }
 }
 
 export function Evidence({
@@ -100,7 +102,7 @@ export function Evidence({
           </label>
         </div>
         {id ? (
-          <Review key={id} id={id} />
+          <ReviewBoundary key={id}><Review id={id} /></ReviewBoundary>
         ) : (
           <Link to={project ? "/datasets" : "/projects"}>
             {project ? "Open Datasets & QC" : "Open Projects"}
@@ -113,14 +115,14 @@ export function Evidence({
 
 function Review({ id }: { id: string }) {
   const path = "/api/crispr/datasets/" + encodeURIComponent(id) + "/report";
-  const [report, set] = useState<Report>();
+  const [report, set] = useState<ReturnType<typeof readReport>>();
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
-    request<Report>(path)
+    request<unknown>(path)
       .then((r) => {
-        if (active) set(r);
+        if (active) set(readReport(r, id));
       })
       .catch((e) => {
         if (active) fail(e.message);
@@ -128,7 +130,7 @@ function Review({ id }: { id: string }) {
     return () => {
       active = false;
     };
-  }, [path, attempt]);
+  }, [path, id, attempt]);
   if (error)
     return (
       <div role="alert">
@@ -143,7 +145,8 @@ function Review({ id }: { id: string }) {
         </button>
       </div>
     );
-  if (!report) return <p role="status">Checking file integrity…</p>;
+  if (report === undefined) return <p role="status">Checking file integrity…</p>;
+  if (report === null) return <p>QC report not available</p>;
   const d = report.dataset;
   return (
     <>
@@ -161,7 +164,7 @@ function Review({ id }: { id: string }) {
           Download JSON
         </a>
       </div>
-      {d.integrity !== "verified" && (
+      {["mismatch", "unavailable"].includes(d.integrity ?? "") && (
         <p className="invalid p-4 rounded-lg mb-4" role="alert">
           {d.integrity === "mismatch"
             ? "The file no longer matches its recorded checksum."
@@ -177,15 +180,18 @@ function Review({ id }: { id: string }) {
           >
             Open dataset <ArrowUpRight size={15} />
           </Link>
+          {report.qc.message && <p role="status">{report.qc.message}</p>}
           <dl>
             {Object.entries({
               "File integrity": d.integrity,
               "Prior QC": report.qc.status,
-              "FASTA records": report.qc.summary.records,
-              "QC alphabet used": report.qc.summary.molecule,
-              "Total sequence length": report.qc.summary.total_length,
-              "Ambiguous symbols": report.qc.summary.ambiguous,
-              "Duplicate record IDs": report.qc.summary.duplicates,
+              ...(Object.keys(report.qc.summary).length > 0 && {
+                "FASTA records": report.qc.summary.records,
+                "QC alphabet used": report.qc.summary.molecule,
+                "Total sequence length": report.qc.summary.total_length,
+                "Ambiguous symbols": report.qc.summary.ambiguous,
+                "Duplicate record IDs": report.qc.summary.duplicates,
+              }),
               "Reference completeness": report.qc.reference_completeness,
               Species: d.species,
               Assembly: d.assembly,
@@ -201,9 +207,9 @@ function Review({ id }: { id: string }) {
               </div>
             ))}
           </dl>
-          <small>
+          {report.generated_at && <small>
             Integrity checked {new Date(report.generated_at).toLocaleString()}
-          </small>
+          </small>}
         </section>
         <section className="panel p-5">
           <h2>Analysis status</h2>

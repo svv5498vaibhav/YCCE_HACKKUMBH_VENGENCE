@@ -64,10 +64,11 @@ def read_input(spec, label, project_id, db, storage):
             and not dataset.attributes.get("archived_at"),
             f"{label} must be an active FASTA in this project.",
         )
-        report = dataset.attributes.get("qc", {})
+        report = qc.stored_qc(dataset.attributes)
         require(
             report.get("status") in {"valid", "warning"}
-            and report["summary"].get("records") == 1,
+            and report["summary"].get("records") == 1
+            and report["summary"].get("molecule") in ("DNA", "RNA", "protein"),
             "Validate a single-record FASTA first.",
         )
         path = storage.location(dataset.path)
@@ -125,7 +126,7 @@ def read_input(spec, label, project_id, db, storage):
             "filename": dataset.filename,
             "source": dataset.source,
             "origin": dataset.attributes.get("origin", "unverified"),
-            "warnings": report["warnings"],
+            "warnings": report.get("warnings") or [],
         },
     )
 

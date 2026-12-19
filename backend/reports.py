@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import AnalysisRun, Dataset, Job, Project, Result, Status
-from .qc import now
+from .qc import now, stored_qc
 from .sequence_tools import digest
 
 DEMO = "DEMO / SYNTHETIC DATA"
@@ -147,7 +147,7 @@ def summary(db, storage, project_id):
                 "source": d.source,
                 "sha256": d.sha256,
                 "origin": origin,
-                "qc": a.get("qc", {}).get("status", "unknown"),
+                "qc": stored_qc(a).get("status") or "unknown",
                 "archived": bool(a.get("archived_at")),
                 "accession": a.get("accession"),
                 "license": a.get("licence"),

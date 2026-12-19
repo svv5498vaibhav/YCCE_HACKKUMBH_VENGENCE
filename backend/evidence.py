@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import AnalysisRun, Dataset, Job, Project, Status
+from .qc import stored_qc
 from .sequence_tools import digest
 from .storage import DiskStorage
 
@@ -30,7 +31,7 @@ def evidence_router(session, storage: DiskStorage):
 
         project = db.get(Project, dataset.project_id)
         metadata = dataset.attributes
-        qc = metadata.get("qc") or {}
+        qc = stored_qc(metadata)
         try:
             checksum = digest(storage.location(dataset.path))
             integrity = "verified" if checksum == dataset.sha256 else "mismatch"

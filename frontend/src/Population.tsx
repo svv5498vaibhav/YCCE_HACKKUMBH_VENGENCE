@@ -75,6 +75,17 @@ type Run = {
   };
 };
 type Report = Run & { results: Panel | Child | Simulation };
+function qcPanel(report?: Report) {
+  if (report?.task !== "plink_qc" || report.status !== "completed") return;
+  const p = report.results;
+  if (!p || typeof p !== "object" || !("samples" in p)) return;
+  if (Array.isArray(p.samples) && p.samples.every(s => s && typeof s.id === "string" &&
+      (s.f == null || typeof s.f === "number")) &&
+      Array.isArray(p.eligible) && p.eligible.every(id => typeof id === "string") &&
+      Array.isArray(p.preview) && p.preview.every(v => v && typeof v.id === "string") &&
+      Array.isArray(p.pca) && p.pca.every(s => s && typeof s.id === "string") &&
+      Array.isArray(p.warnings) && p.warnings.every(w => typeof w === "string")) return p;
+}
 type Tools = { plink: string | null; engine: string; version: string };
 const getRun = (id: string) => request<Report>(url + "/runs/" + id);
 const pc = (x: number | null | undefined) =>
@@ -324,7 +335,7 @@ function Workspace({
       setBusy("");
     }
   }
-  const panel = qc?.results as Panel | undefined;
+  const panel = qcPanel(qc);
   const available = runs.filter((r) =>
     breeding ? r.task !== "plink_qc" : r.task === "plink_qc",
   );
@@ -646,6 +657,7 @@ function Output({ report: r }: { report: Report }) {
   const root = base + url + "/runs/" + r.id + "/download/";
   if (r.status !== "completed")
     return <p role="alert">{r.error || r.status}</p>;
+  const panel = qcPanel(r);
   const p = r.parameters;
   return (
     <section className="panel result">
@@ -675,11 +687,11 @@ function Output({ report: r }: { report: Report }) {
         {new Date(r.created_at).toLocaleString()}
       </p>
       <p className="my-3">
-        <b>{r.input.label}</b>
+        <b>{r.input?.label}</b>
         {r.task !== "plink_qc" && " · Simulated outcomes only · Seed " + p.seed}
       </p>
       {r.task === "plink_qc" ? (
-        <PanelReport p={r.results as Panel} />
+        panel ? <PanelReport p={panel} /> : <p>QC report not available</p>
       ) : r.task === "offspring" ? (
         <ChildReport c={r.results as Child} parents={p.parents!} />
       ) : (
