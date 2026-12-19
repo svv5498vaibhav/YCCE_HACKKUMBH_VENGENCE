@@ -36,6 +36,10 @@ def test_read_only_report(tmp_path):
         assert data["dataset"]["sha256"] == item["sha256"]
         assert data["qc"]["reference_completeness"] == "unverified"
         assert data["qc"]["status"] == "warning"
+        assert data["qc"]["summary"] == {
+            "records": 1, "molecule": "DNA", "total_length": 6,
+            "ambiguous": 6, "duplicates": 0,
+        }
         assert all(item["status"] == "unavailable" for item in data["evidence"])
         assert "NNNNNN" not in result.text and "path" not in data["dataset"]
         assert data["comparisons"] == []

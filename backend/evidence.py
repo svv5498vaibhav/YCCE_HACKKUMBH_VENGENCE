@@ -97,6 +97,10 @@ def evidence_router(session, storage: DiskStorage):
             },
             "qc": {
                 "status": qc.get("status", "unchecked"),
+                "summary": {
+                    key: qc.get("summary", {}).get(key)
+                    for key in ("records", "molecule", "total_length", "ambiguous", "duplicates")
+                },
                 "job_id": qc.get("job_id"),
                 "checked_at": qc.get("checked_at"),
                 "reference_completeness": "unverified",

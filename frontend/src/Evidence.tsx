@@ -21,6 +21,13 @@ interface Report {
   };
   qc: {
     status: string;
+    summary: {
+      records: number | null;
+      molecule: string | null;
+      total_length: number | null;
+      ambiguous: number | null;
+      duplicates: number | null;
+    };
     checked_at: string | null;
     reference_completeness: string;
   };
@@ -174,6 +181,11 @@ function Review({ id }: { id: string }) {
             {Object.entries({
               "File integrity": d.integrity,
               "Prior QC": report.qc.status,
+              "FASTA records": report.qc.summary.records,
+              "QC alphabet used": report.qc.summary.molecule,
+              "Total sequence length": report.qc.summary.total_length,
+              "Ambiguous symbols": report.qc.summary.ambiguous,
+              "Duplicate record IDs": report.qc.summary.duplicates,
               "Reference completeness": report.qc.reference_completeness,
               Species: d.species,
               Assembly: d.assembly,
@@ -185,7 +197,7 @@ function Review({ id }: { id: string }) {
             }).map(([key, value]) => (
               <div key={key}>
                 <dt>{key}</dt>
-                <dd>{value || "Unspecified"}</dd>
+                <dd>{value ?? "Unspecified"}</dd>
               </div>
             ))}
           </dl>
